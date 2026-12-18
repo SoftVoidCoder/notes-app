@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Заметки</title>
+  <style>
+    body { font-family: sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; }
+    form { display: flex; gap: 8px; margin-bottom: 16px; }
+    input { flex: 1; padding: 8px; }
+    button { padding: 8px 12px; cursor: pointer; }
+    li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #ddd; }
+    small { color: #888; }
+  </style>
+</head>
+<body>
+  <h1>Заметки</h1>
+  <form id="form">
+    <input id="text" placeholder="Текст заметки" required>
+    <button>Добавить</button>
+  </form>
+  <ul id="list"></ul>
+
+  <script>
+    const list = document.getElementById('list');
+
+    async function load() {
+      const notes = await (await fetch('/api/notes')).json();
+      list.innerHTML = '';
+      notes.forEach((note) => {
+        const li = document.createElement('li');
+        const span = document.createElement('span');
+        span.textContent = note.text + ' ';
+        const date = document.createElement('small');
+        date.textContent = note.created_at;
+        span.append(date);
+        const del = document.createElement('button');
+        del.textContent = 'Удалить';
+        del.onclick = async () => {
+          await fetch('/api/notes/' + note.id, { method: 'DELETE' });
+          load();
+        };
+        li.append(span, del);
+        list.append(li);
+      });
+    }
+
+    document.getElementById('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('text');
+      await fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: input.value }),
+      });
+      input.value = '';
+      load();
+    };
+
+    load();
+  </script>
+</body>
+</html>
